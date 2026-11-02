@@ -242,6 +242,8 @@ implementation("com.baomidou:mybatis-plus-jsqlparser-4.9")
 
 - 配置 MapperScan 注解
 
+**Java**
+
 ```
 @SpringBootApplication
 @MapperScan("com.baomidou.mybatisplus.samples.quickstart.mapper")
@@ -251,6 +253,18 @@ public class Application {
         SpringApplication.run(Application.class, args);
     }
 
+}
+```
+
+**Kotlin**
+
+```
+@SpringBootApplication
+@MapperScan("com.baomidou.mybatisplus.samples.quickstart.mapper")
+class Application
+
+fun main(args: Array<String>) {
+    runApplication<Application>(*args)
 }
 ```
 
@@ -309,6 +323,8 @@ implementation 'com.baomidou:mybatis-plus-boot-starter-test:3.5.18'
 
 2. 编写测试用例
 
+**Java**
+
 ```java
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -326,6 +342,28 @@ class MybatisPlusSampleTest {
         Sample sample = new Sample();
         sampleMapper.insert(sample);
         assertThat(sample.getId()).isNotNull();
+    }
+}
+```
+
+**Kotlin**
+
+```java
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.assertj.core.api.Assertions.assertThat
+
+@MybatisPlusTest
+class MybatisPlusSampleTest {
+
+    @Autowired
+    lateinit var sampleMapper: SampleMapper
+
+    @Test
+    fun testInsert() {
+        val sample = Sample()
+        sampleMapper.insert(sample)
+        assertThat(sample.id).isNotNull()
     }
 }
 ```
@@ -3035,7 +3073,7 @@ class User {
 
 **注意**：上述代码中的`@TableId`和`@TableField`注解是为了展示MyBatis-Plus的使用，并非必须。所有成员变量都应定义为可空类型，并赋予初始值`null`，以便在类似Java中的`updateSelective`场景中使用。
 
-不推荐使用`data class`或全参数构造方法，因为这可能导致在创建空对象时需要提供不必要的`null`值。
+不推荐使用`data class`或全参数构造方法，因为这可能导致在创建空对象时需要提供不必要的`null`值。若所有属性均为可空的`var`且带有默认值（如快速开始教程中的示例），Kotlin 会生成无参构造方法，此时使用`data class`也是可行的；该建议主要针对没有默认值的全参数构造方法。
 
 ### 使用注解查询
 
@@ -3058,33 +3096,57 @@ List<MysqlData> getAll(Wrapper ew);
 
 ### Kotlin中使用Wrapper
 
-Kotlin支持`QueryWrapper`和`UpdateWrapper`，但不支持`LambdaQueryWrapper`和`LambdaUpdateWrapper`。如果需要使用Lambda风格的Wrapper，可以使用`KtQueryWrapper`和`KtUpdateWrapper`。
+Kotlin中可以使用全部的Wrapper：
 
-参考示例：
+- `QueryWrapper`和`UpdateWrapper`（字符串列名）在所有版本中均可使用。
+- `KtQueryWrapper`和`KtUpdateWrapper`基于`KProperty`属性引用（如`User::name`），是Kotlin专属的Lambda风格Wrapper，在所有版本中均可使用。
+- 自`3.5.17`起，`LambdaQueryWrapper`和`LambdaUpdateWrapper`同样支持Kotlin，Kotlin属性引用（`User::name`）与Java getter方法引用均可正确解析；在更早的版本中，Kotlin下请使用`KtQueryWrapper`/`KtUpdateWrapper`。
+
+`KtQueryWrapper`/`KtUpdateWrapper`参考示例（所有版本可用）：
 
 ```
 val queryWrapper = KtQueryWrapper(User()).eq(User::name, "sss").eq(User::roleId, "sss2")
-userMapper!!.selectList(queryWrapper)
+userMapper.selectList(queryWrapper)
 
 val updateConditionWrapper = KtUpdateWrapper(User()).eq(User::name, "sss").eq(User::roleId, "sss2")
 val updateRecord = User()
 updateRecord.name = "newName"
-userMapper!!.update(updateRecord, updateConditionWrapper)
+userMapper.update(updateRecord, updateConditionWrapper)
 
-val updateRecord = User()
-updateRecord.id = 2
-updateRecord.name = "haha"
-userMapper.updateById(updateRecord)
+val newRecord = User()
+newRecord.id = 2
+newRecord.name = "haha"
+userMapper.updateById(newRecord)
 ```
+
+`LambdaQueryWrapper`/`LambdaUpdateWrapper`参考示例（`3.5.17`+）：
+
+```
+val users = userMapper.selectList(LambdaQueryWrapper(User::class.java).eq(User::name, "sss"))
+
+userMapper.update(
+    null,
+    LambdaUpdateWrapper(User::class.java).set(User::name, "newName").eq(User::roleId, "sss2")
+)
+```
+
+> **注意**
+> - 在低于`3.5.17`的版本中，Kotlin下使用`LambdaQueryWrapper`等Lambda风格Wrapper会在运行时抛出类似`Error parsing property name 'xxx$lambda$0'. Didn't start with 'is', 'get' or 'set'.`的异常。
+> - MyBatis-Plus `3.5.17`使用Kotlin `2.4.0`编译，Kotlin项目需使用`2.3`及以上版本的Kotlin编译器才能读取其Kotlin元数据。
+> - 使用`-Xsam-conversions=class`编译选项构建的Kotlin代码中，Java getter方法引用仍无法解析。
+
+完整可运行示例参见 [mybatis-plus-sample-kotlin](https://github.com/baomidou/mybatis-plus-samples/tree/master/mybatis-plus-sample-kotlin)。
 
 ### 链式调用与Lambda式调用
 
-MyBatis-Plus提供了两种风格的链式调用：普通链式调用和Lambda式链式调用。需要注意的是，Lambda式链式调用不支持Kotlin。
+MyBatis-Plus提供了两种风格的链式调用：普通链式调用和Lambda式链式调用。自`3.5.17`起，Lambda式链式调用同样支持Kotlin；在更早的版本中，Kotlin下可使用`KtQueryChainWrapper`和`KtUpdateChainWrapper`。
+
+**Java**
 
 ```sql
 // 普通链式调用
 UpdateChainWrapper<T> update();
-// Lambda式链式调用（不支持Kotlin）
+// Lambda式链式调用
 LambdaUpdateChainWrapper<T> lambdaUpdate();
 
 // 等价示例：
@@ -3094,6 +3156,20 @@ lambdaQuery().eq(Entity::getId, value).one();
 // 等价示例：
 update().eq("id", value).remove();
 lambdaUpdate().eq(Entity::getId, value).remove();
+```
+
+**Kotlin**
+
+```
+// 普通链式调用
+QueryChainWrapper(userMapper).eq("name", "Jack").list()
+
+// Lambda式链式调用（3.5.17+）
+LambdaQueryChainWrapper(userMapper).eq(User::name, "Jack").one()
+LambdaUpdateChainWrapper(userMapper).set(User::name, "newName").eq(User::name, "Jack").update()
+
+// KProperty风格链式调用（所有版本可用）
+KtQueryChainWrapper(userMapper, User::class.java).eq(User::name, "Jack").one()
 ```
 
 通过遵循这些最佳实践，我们可以确保Kotlin中的持久化对象定义既清晰又易于维护，同时充分利用MyBatis-Plus提供的功能。
@@ -3797,6 +3873,47 @@ public class User {
 - **方法二**：使用 `update` 方法，并使用 `UpdateWrapper.set(column, value)`。
 - **方法三**：使用 `update` 方法，并使用 `UpdateWrapper.setSql("column=value")`。
 - **方法四**：使用 Sql 注入器注入 `com.baomidou.mybatisplus.extension.injector.methods.LogicDeleteByIdWithFill` 并使用（3.5.0版本已废弃，推荐使用deleteById）。
+
+### 3. 逻辑删除与唯一索引冲突怎么办？
+
+表上有唯一索引（如用户名、手机号）时，记录被逻辑删除后仍然留在表中，再次插入相同的值会报唯一约束冲突。
+
+直接把唯一索引改成 `(username, deleted)` 并不能解决问题：`deleted` 只有 0、1 两个值时，同一个用户名只能存在一条已删除记录，第二次删除同名记录时就会冲突。
+
+推荐的做法是让**已删除的值各不相同**、未删除的值固定，并把逻辑删除字段加入唯一索引：
+
+```sql
+CREATE TABLE user
+(
+    id       BIGINT      NOT NULL PRIMARY KEY,
+    username VARCHAR(64) NOT NULL,
+    deleted  BIGINT      NOT NULL DEFAULT 0 COMMENT '0 未删除，删除时写入主键值',
+    UNIQUE KEY uk_username_deleted (username, deleted)
+);
+```
+
+```
+public class User {
+    private Long id;
+    private String username;
+
+    @TableLogic(value = "0", delval = "id")
+    private Long deleted;
+}
+```
+
+删除时生成的 SQL 如下，每条已删除记录的 `deleted` 都等于自己的主键，互不冲突；未删除记录的 `deleted` 都是 0，唯一约束照常生效：
+
+```sql
+UPDATE user SET deleted=id WHERE id=? AND deleted=0
+```
+
+如果希望同时记录删除时间，也可以把已删除值设为时间戳函数，例如 MySQL 的 `@TableLogic(value = "0", delval = "UNIX_TIMESTAMP()")`。但同一秒内删除两条相同用户名的记录时仍会冲突，对唯一性要求严格的场景推荐使用主键值。
+
+> **注意**
+> - **逻辑删除字段请使用数值类型**（如 `Long`）。只有非字符串类型的字段，`delval` 才会原样拼接到 SQL 中，`id`、`UNIX_TIMESTAMP()` 这类写法才能生效；字符串类型的字段会被加上单引号，变成普通字符串常量。
+> - **未删除值不要使用 `null`**。未删除值为 `null` 时，查询条件是 `deleted IS NULL`，而 MySQL、PostgreSQL 等数据库的唯一索引允许存在多个 `NULL`，未删除的记录之间将不再受唯一约束。
+> - `delval` 中的函数是数据库方言相关的，请按实际使用的数据库调整写法。
 
 通过以上步骤，你可以轻松地在 MyBatis-Plus 中实现逻辑删除功能，提高数据管理的灵活性和安全性。
 
@@ -5434,8 +5551,8 @@ INSERT INTO user (name, email) VALUES (?, ?)
 ```
 // 根据 entity 条件，删除记录
 int delete(@Param(Constants.WRAPPER) Wrapper<T> wrapper);
-// 删除（根据ID 批量删除）
-int deleteBatchIds(@Param(Constants.COLLECTION) Collection<? extends Serializable> idList);
+// 删除（根据ID或实体 批量删除）
+int deleteByIds(@Param(Constants.COLL) Collection<?> idList);
 // 根据 ID 删除
 int deleteById(Serializable id);
 // 根据 columnMap 条件，删除记录
@@ -5451,7 +5568,7 @@ int deleteByMap(@Param(Constants.COLUMN_MAP) Map<String, Object> columnMap);
 | 类型 | 参数名 | 描述 |
 |---|---|---|
 | Wrapper<T> | wrapper | 实体对象封装操作类（可以为 null） |
-| Collection<? extends Serializable> | idList | 主键 ID 列表(不能为 null 以及 empty) |
+| Collection<?> | idList | 主键 ID 列表或实体列表(不能为 null 以及 empty) |
 | Serializable | id | 主键 ID |
 | Map<String, Object> | columnMap | 表字段 map 对象 |
 
@@ -5475,12 +5592,12 @@ if (rows > 0) {
 DELETE FROM user WHERE age > 25
 ```
 
-**示例（deleteBatchIds）：**
+**示例（deleteByIds）：**
 
 ```
 // 假设有一组 ID 列表，批量删除用户
 List<Integer> ids = Arrays.asList(1, 2, 3);
-int rows = userMapper.deleteBatchIds(ids); // 调用 deleteBatchIds 方法
+int rows = userMapper.deleteByIds(ids); // 调用 deleteByIds 方法
 if (rows > 0) {
     System.out.println("Users deleted successfully.");
 } else {
@@ -5609,7 +5726,7 @@ T selectById(Serializable id);
 T selectOne(@Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
 
 // 查询（根据ID 批量查询）
-List<T> selectBatchIds(@Param(Constants.COLLECTION) Collection<? extends Serializable> idList);
+List<T> selectByIds(@Param(Constants.COLL) Collection<? extends Serializable> idList);
 // 根据 entity 条件，查询全部记录
 List<T> selectList(@Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
 // 查询（根据 columnMap 条件）
@@ -5617,14 +5734,14 @@ List<T> selectByMap(@Param(Constants.COLUMN_MAP) Map<String, Object> columnMap);
 // 根据 Wrapper 条件，查询全部记录
 List<Map<String, Object>> selectMaps(@Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
 // 根据 Wrapper 条件，查询全部记录。注意： 只返回第一个字段的值
-List<Object> selectObjs(@Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
+<E> List<E> selectObjs(@Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
 
 // 根据 entity 条件，查询全部记录（并翻页）
-IPage<T> selectPage(IPage<T> page, @Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
+<P extends IPage<T>> P selectPage(P page, @Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
 // 根据 Wrapper 条件，查询全部记录（并翻页）
-IPage<Map<String, Object>> selectMapsPage(IPage<T> page, @Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
+<P extends IPage<Map<String, Object>>> P selectMapsPage(P page, @Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
 // 根据 Wrapper 条件，查询总记录数
-Integer selectCount(@Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
+Long selectCount(@Param(Constants.WRAPPER) Wrapper<T> queryWrapper);
 ```
 
 **功能描述：** 查询符合条件的记录。
@@ -5672,12 +5789,12 @@ System.out.println("User: " + user);
 SELECT * FROM user WHERE age > 25
 ```
 
-**示例（selectBatchIds）：**
+**示例（selectByIds）：**
 
 ```
 // 假设有一组 ID 列表，批量查询用户
 List<Integer> ids = Arrays.asList(1, 2, 3);
-List<User> users = userMapper.selectBatchIds(ids); // 调用 selectBatchIds 方法
+List<User> users = userMapper.selectByIds(ids); // 调用 selectByIds 方法
 for (User u : users) {
     System.out.println("User: " + u);
 }
@@ -5788,7 +5905,7 @@ SELECT * FROM user WHERE age > 25 LIMIT 10 OFFSET 0
 
 ```
 // 假设要进行分页查询，每页显示10条记录，查询第1页，查询条件为 age > 25，并将结果映射为 Map
-IPage<Map<String, Object>> = new Page<>(1, 10);
+IPage<Map<String, Object>> page = new Page<>(1, 10);
 QueryWrapper<User> queryWrapper = new QueryWrapper<>();
 queryWrapper.gt("age", 25);
 IPage<Map<String, Object>> userPageMaps = userMapper.selectMapsPage(page, queryWrapper); // 调用 selectMapsPage 方法
@@ -5812,7 +5929,7 @@ SELECT * FROM user WHERE age > 25 LIMIT 10 OFFSET 0
 // 假设有一个 QueryWrapper 对象，设置查询条件为 age > 25，查询总记录数
 QueryWrapper<User> queryWrapper = new QueryWrapper<>();
 queryWrapper.gt("age", 25);
-Integer totalUsers = userMapper.selectCount(queryWrapper); // 调用 selectCount 方法
+Long totalUsers = userMapper.selectCount(queryWrapper); // 调用 selectCount 方法
 System.out.println("Total users (age > 25): " + totalUsers);
 ```
 
@@ -5879,7 +5996,7 @@ int logicDeleteByIdWithFill(T entity);
 
 ## Chain
 
-Chain 是 Mybatis-Plus 提供的一种链式编程风格，它允许开发者以更加简洁和直观的方式编写数据库操作代码。Chain 分为 `query` 和 `update` 两大类，分别用于查询和更新操作。每类又分为普通链式和 lambda 链式两种风格，其中 lambda 链式提供了类型安全的查询条件构造，但不支持 Kotlin。
+Chain 是 Mybatis-Plus 提供的一种链式编程风格，它允许开发者以更加简洁和直观的方式编写数据库操作代码。Chain 分为 `query` 和 `update` 两大类，分别用于查询和更新操作。每类又分为普通链式和 lambda 链式两种风格，其中 lambda 链式提供了类型安全的查询条件构造，自 `3.5.17` 起同样支持 Kotlin（更早版本的 Kotlin 下可使用 `KtQueryChainWrapper`/`KtUpdateChainWrapper`）。
 
 ### 使用步骤
 
@@ -5890,11 +6007,13 @@ Chain 是 Mybatis-Plus 提供的一种链式编程风格，它允许开发者以
 ```
 // 链式查询 普通
 QueryChainWrapper<T> query();
-// 链式查询 lambda 式。注意：不支持 Kotlin
+// 链式查询 lambda 式（自 3.5.17 起支持 Kotlin）
 LambdaQueryChainWrapper<T> lambdaQuery();
 ```
 
 **示例**:
+
+**Java**
 
 ```
 // 普通链式查询示例
@@ -5904,6 +6023,16 @@ query().eq("name", "John").list(); // 查询 name 为 "John" 的所有记录
 lambdaQuery().eq(User::getAge, 30).one(); // 查询年龄为 30 的单条记录
 ```
 
+**Kotlin**
+
+```
+// 普通链式查询示例
+query().eq("name", "John").list() // 查询 name 为 "John" 的所有记录
+
+// lambda 链式查询示例（3.5.17+）
+lambdaQuery().eq(User::age, 30).one() // 查询年龄为 30 的单条记录
+```
+
 #### update
 
 提供链式更新操作，可以连续调用方法来构建更新条件。
@@ -5911,11 +6040,13 @@ lambdaQuery().eq(User::getAge, 30).one(); // 查询年龄为 30 的单条记录
 ```
 // 链式更改 普通
 UpdateChainWrapper<T> update();
-// 链式更改 lambda 式。注意：不支持 Kotlin
+// 链式更改 lambda 式（自 3.5.17 起支持 Kotlin）
 LambdaUpdateChainWrapper<T> lambdaUpdate();
 ```
 
 **示例**:
+
+**Java**
 
 ```sql
 // 普通链式更新示例
@@ -5925,6 +6056,16 @@ update().set("status", "inactive").eq("name", "John").update(); // 将 name 为 
 User updateUser = new User();
 updateUser.setEmail("new.email@example.com");
 lambdaUpdate().set(User::getEmail, updateUser.getEmail()).eq(User::getId, 1).update(); // 更新 ID 为 1 的用户的邮箱
+```
+
+**Kotlin**
+
+```sql
+// 普通链式更新示例
+update().set("status", "inactive").eq("name", "John").update() // 将 name 为 "John" 的记录 status 更新为 "inactive"
+
+// lambda 链式更新示例（3.5.17+）
+lambdaUpdate().set(User::email, "new.email@example.com").eq(User::id, 1).update() // 更新 ID 为 1 的用户的邮箱
 ```
 
 ### 使用提示
@@ -6550,7 +6691,7 @@ IGNORE 1 ROWS;
 
 MyBatis-Plus 从 `3.5.4` 版本开始支持流式查询，这是 MyBatis 的原生功能，通过 `ResultHandler` 接口实现结果集的流式查询。这种查询方式适用于数据跑批或处理大数据的业务场景。
 
-在 `BaseMapper` 中，新增了多个重载方法，包括 `selectList`, `selectByMap`, `selectBatchIds`, `selectMaps`, `selectObjs`，这些方法可以与流式查询结合使用。
+在 `BaseMapper` 中，新增了多个重载方法，包括 `selectList`, `selectByMap`, `selectByIds`, `selectMaps`, `selectObjs`，这些方法可以与流式查询结合使用。
 
 需要注意的是，在低版本的 MyBatis-Plus 中，如果自定义 `ResultHandler` 结合分页查询，可能会出现错误。在这种情况下，需要手动关闭 count 查询。具体问题和解决方案可以参考 GitHub 上的相关 issue。
 
@@ -8203,7 +8344,7 @@ WHERE id = 1;
 - FieldStrategy.NOT_NULL：仅在字段值不为 NULL 时插入该字段。
 - FieldStrategy.NOT_EMPTY：仅在字段值不为空（对于字符串类型）或不为 NULL（对于其他类型）时插入该字段。
 - FieldStrategy.NEVER：从不插入该字段，即使字段值不为 NULL。
-- FieldStrategy.IGNORED： 忽略判断，效果等同于”ALWAYS”  @Deprecated
+- ~~FieldStrategy.IGNORED~~：已在 `3.5.11` 版本移除，请改用效果相同的 `FieldStrategy.ALWAYS`。
 
 **示例说明**
 
@@ -10212,22 +10353,36 @@ objectMapper.registerModule(simpleModule);
 
 ## 插入或更新的字段有 空字符串 或者 null
 
-FieldStrategy 有三种策略：
+插入、更新时是否带上某个字段，以及 Wrapper 根据实体生成 where 条件时是否带上某个字段，由 [FieldStrategy](https://baomidou.com/reference/annotation/#insertstrategy) 决定：
 
-- IGNORED：忽略
-- NOT_NULL：非 NULL，默认策略
-- NOT_EMPTY：非空
+- ALWAYS：总是加入 SQL，不做判断
+- NOT_NULL：非 NULL 才加入 SQL，全局默认策略
+- NOT_EMPTY：非空才加入 SQL（只对字符串类型生效，其他类型等同于 NOT_NULL）
+- DEFAULT：跟随全局配置，只用于注解
+- NEVER：不加入 SQL
+
+> **注意**
+> `FieldStrategy.IGNORED` 已在 `3.5.11` 版本移除，请改用效果相同的 `FieldStrategy.ALWAYS`。
 
 当用户有更新字段为 空字符串 或者 `null` 的需求时，需要对 `FieldStrategy` 策略进行调整：
 
 - 方式一：调整全局的验证策略
-注入配置 GlobalConfiguration 属性 fieldStrategy
+
+通过 [insertStrategy](https://baomidou.com/reference/#insertstrategy)、[updateStrategy](https://baomidou.com/reference/#updatestrategy)、[whereStrategy](https://baomidou.com/reference/#wherestrategy) 配置：
+
+```yaml
+mybatis-plus:
+  global-config:
+    db-config:
+      update-strategy: ALWAYS
+```
+
 - 方式二：调整字段验证注解
 
-根据具体情况，在需要更新的字段中调整验证注解，如验证非空：
+根据具体情况，在需要更新的字段上调整对应的策略，如更新时总是带上该字段（可以把字段更新为 `null`）：
 
 ```
-@TableField(strategy=FieldStrategy.NOT_EMPTY)
+@TableField(updateStrategy = FieldStrategy.ALWAYS)
 ```
 
 - 方式三：使用 `UpdateWrapper` (3.x)
