@@ -125,21 +125,42 @@
       返回 LLM Wiki 首页
     </a>
 
-    <p class="synced">最近同步：2026-10-28 07:35 UTC</p>
+    <p class="synced">最近同步：2026-12-03 01:52 UTC</p>
 
     
       <article class="release-card">
         <div class="release-head">
-          <span class="release-tag">v3.5.18.1</span><span class="release-badge">最新</span>
+          <span class="release-tag">v3.5.19</span><span class="release-badge">最新</span>
+          <span class="release-date">2026-12-01</span>
+        </div>
+        <div class="release-body">
+          <ul>
+  <li>refactor: 移除部分 3.5.x 已弃用 API，例如 <code>BaseMapper.deleteBatchIds</code>，请改用 <code>deleteByIds</code>。直接依赖 <code>mybatis-plus-jsqlparser-common</code> 的项目需改用对应的 JSqlParser 适配模块。</li>
+  <li>refactor: 弃用 Kotlin 专用 Wrapper 及 <code>Db</code> 的 Kotlin 链式入口，迁移至对应的 Lambda Wrapper 和链式 API。</li>
+  <li>fix: 补齐租户与数据权限拦截器在子查询等场景的过滤，修正防全表操作与乐观锁的条件判定。</li>
+  <li>fix: 修复分页 COUNT、页大小限制和 Hive 2 方言适配问题。</li>
+  <li>fix: 修正 Wrapper 的参数绑定、字段选择和 <code>HAVING</code> 处理，补齐嵌套条件的 SQL 注入检查，修复重复 SQL 参数及 <code>SqlRunner</code> 单个 <code>null</code> 参数的绑定。</li>
+  <li>fix: 修复 <code>ActiveRecord</code>、<code>Db</code> 和 <code>SqlRunner</code> 在 Spring 事务外的写入提交，释放事务内单独创建的批量会话。</li>
+  <li>fix: 修正批量大小、逻辑删除填充和批量删除审计，恢复反序列化后的 <code>ActiveRecord</code> 实体类型，查询未命中时跳过 <code>Db.getObj</code> 的转换回调。</li>
+  <li>fix: 修正 DDL 迁移历史的匹配与事务处理，完善代码生成器的字段类型、主键及索引识别。</li>
+  <li>opt: 完善 GraalVM Native Image 的 Mapper XML、反射元数据和 Lambda 支持。</li>
+  <li>feat: 新增 Apache Fory 1.7.7 解析缓存，Fury 升级至 0.10.3。两者默认关闭序列化代码生成，可通过 <code>withCodegen(true)</code> 开启。</li>
+  <li>opt: 更新 Kotlin 至 2.4.21、Jackson Databind 至 2.22.4 / 3.3.0。</li>
+</ul>
+
+        </div>
+        <a class="release-link" href="https://github.com/baomidou/mybatis-plus/releases/tag/v3.5.19" target="_blank" rel="noopener">查看完整发布说明 ↗</a>
+      </article>
+
+      <article class="release-card">
+        <div class="release-head">
+          <span class="release-tag">v3.5.18.1</span>
           <span class="release-date">2026-10-27</span>
         </div>
         <div class="release-body">
           <ul>
-  <li>fix: isolate starter configurations and adapt Spring Boot 4</li>
-  <li>fix: correct test convention source scanning</li>
-  <li>fix: 修复全表操作拦截器 OR 条件空指针 (#7195)</li>
-  <li>opt: check formatting before build</li>
-  <li>opt: 优化格式化多数据源相关代码</li>
+  <li>fix: 隔离各 Starter 的配置，完善 Spring Boot 4 适配。</li>
+  <li>fix: 修复防全表操作拦截器处理 <code>OR</code> 条件时的空指针异常（#7195）。</li>
 </ul>
 
         </div>
@@ -153,39 +174,14 @@
         </div>
         <div class="release-body">
           <ul>
-  <li>fix: 安全修复 <code>BlockAttackInnerInterceptor</code> 常量恒等式（如 <code>1 XOR 0</code>、<code>1 <= 1</code>、<code>NOT 1 = 2</code>、<code>WHERE 1</code>）绕过全表更新/删除校验问题</li>
-  <li>fix: 安全修复 <code>TenantLineInnerInterceptor</code>、<code>DataPermissionInterceptor</code> 向 <code>XOR</code> 条件追加租户/权限条件时缺少括号，导致数据越权读写问题</li>
-  <li>fix: core restore Implementation-Version in JAR manifests</li>
-  <li>fix: keep BaseMapper.selectOne independent of JDBC cursor support</li>
-  <li>fix: 修复同一 JVM 内机器标识相同的多个默认主键生成器生成重复 ID</li>
-  <li>fix: avoid O(N^2) DEBUG log output in parserMulti</li>
-  <li>fix: generator recognize PostgreSQL partitioned tables</li>
-  <li>fix: 补齐 notIn 参数映射并增加 Lambda Wrapper 自动映射开关</li>
-  <li>fix: 补齐 Fury 类和枚举注册并增加完整性与序列化测试</li>
-  <li>fix: 恢复 JAR 清单信息及 LICENSE 和 Maven POM</li>
-  <li>fix: 移除 LIKE 条件的字段参数映射</li>
-  <li>fix: selectOne 使用 ResultHandler 在映出第二行后停止映射</li>
-  <li>feat: 新增多数据源插件</li>
-  <li>feat: 新增 mybatis-plus-up 模块及相关测试用例</li>
-  <li>feat: 新增支持配置加密在环境变量中使用</li>
-  <li>feat: Merge pull request #7182 from jianjindream/fix/postgresql-partitioned-table</li>
-  <li>feat: Merge pull request #7172 from jjj-n/codex/chain-query-one-throw-ex</li>
-  <li>feat: Merge pull request #7180 from zh-hanlabs/fix/jsqlparser-multi-debug-log</li>
-  <li>feat: Merge pull request #7178 from hebulin/fix/7135-duplicate-id-shared-sequence</li>
-  <li>feat: Merge pull request #7166 from smf-h/codex/fix-selectone-cursor-compatibility</li>
-  <li>feat: Merge pull request #7184 from zhanghien/feature/polardb-oracle</li>
-  <li>feat: Merge pull request #7186 from Lyin-OTTF/fix/7177-selectone-early-stop</li>
-  <li>feat: Merge pull request #7164 from arimu1/fix/7150-implementation-version-manife</li>
-  <li>feat: add ChainQuery.one(boolean throwEx)</li>
-  <li>opt: 应用 Spotless 格式化，统一导入顺序并清理无用导入</li>
-  <li>opt: 升级 Gradle Wrapper 至 9.6.0 并接入 Spotless 与 git 钩子</li>
-  <li>opt: 保留 JSqlParser 5.2 模块并升级默认模块至 5.4</li>
-  <li>opt: 忽略 VS Code/Zed 目录并注释本地签名配置</li>
-  <li>opt: 引入上游源码副本、差异补丁及发布校验</li>
-  <li>opt: 使用 Eclipse 120 列规则并统一源码格式</li>
-  <li>opt: 完善格式规则并同步上游源码与补丁格式</li>
-  <li>opt: 按 Boot 版本拆分测试支持并完善上游源码维护</li>
-  <li>opt: 调整 PolarDB 数据库说明与生成器识别</li>
+  <li>fix: 修复常量条件绕过全表更新、删除校验，以及 <code>XOR</code> 条件下租户与数据权限过滤失效的问题。</li>
+  <li>fix: 修复同一 JVM 内多个默认主键生成器使用相同机器标识时产生重复 ID 的问题。</li>
+  <li>fix: <code>BaseMapper.selectOne</code> 兼容不支持 JDBC 游标的驱动，并在映射到第二行后停止。</li>
+  <li>fix: 补齐 <code>notIn</code> 参数映射，移除 <code>LIKE</code> 的字段参数映射，新增 Lambda Wrapper 自动映射开关。</li>
+  <li>fix: 恢复发布包的 JAR 清单、LICENSE 和 Maven POM，补齐 Fury 序列化注册。</li>
+  <li>feat: 新增多数据源插件，支持在环境变量中使用加密配置，新增 <code>ChainQuery.one(boolean throwEx)</code>。</li>
+  <li>feat: 支持 PolarDB Oracle 兼容模式，代码生成器支持识别 PostgreSQL 分区表。</li>
+  <li>opt: 默认 JSqlParser 升级至 5.4，保留 5.2 适配模块，并优化批量解析的 DEBUG 日志。</li>
 </ul>
 
         </div>
@@ -199,29 +195,14 @@
         </div>
         <div class="release-body">
           <ul>
-  <li>fix: 修复 <code>issues/6899</code> 多租户插件 <code>@Many</code> 注解查无效问题</li>
-  <li>fix: 修复 <code>issues/6938</code> <code>HashMap</code> 设置类型转换器异常</li>
-  <li>fix: 修复 <code>issues/7081</code> 解决拦截全表存在 <code>schema</code> 校验问题</li>
-  <li>fix: 修复 <code>issues/6905</code> 关于 <code>saveOrUpdateBatch</code> 导致 <code>ParameterHandler</code> 被重复执行问题</li>
-  <li>fix: 修复 <code>issues/7056</code> 支持 <code>GraalVM Native</code> 二进制编译问题，案例 https://gitee.com/baomidou/mybatis-plus-native-image-demo</li>
-  <li>fix: 修复 <code>issues/7027</code> 支持 <code>JDK 9+</code> 模块化包重名问题，注意 <code>mybatis-plus-spring</code> 模块下文件包名调整</li>
-  <li>feat: 新增 <code>wrapper</code> 支持 <code>xml</code> 别名配置</li>
-  <li>feat: 新增 <code>mybatis-plus-spring-boot-native-image</code> 模块支持 <code>graalvm</code> 编译能力</li>
-  <li>feat: 新增 <code>Wrapper</code> 支持自动识别 <code>typeHandler</code> 类型处理器</li>
-  <li>feat: 新增 <code>Wrapper</code> 对比 <code>eqOrIsNull</code> 方法</li>
-  <li>feat: 新增 <code>i18n</code> 逻辑删除日期格式及自动更新填充能力</li>
-  <li>feat: 新增 <code>Groovy</code> 支持 <code>LambdaQueryWrapper</code> 执行能力</li>
-  <li>feat: 新增 <code>Kotlin</code> 支持 <code>LambdaQueryWrapper</code> 执行能力</li>
-  <li>feat: 新增 <code>MybatisEnumTypeHandler</code> 枚举类型处理器支持缓存处理机制</li>
-  <li>feat: 新增 <code>ITableFieldMetaInfoCustomizer</code> 代码生成器扩展属性元数据处理能力</li>
-  <li>opt: 优化 <code>Sequence</code> 减少增加上下文切换</li>
-  <li>opt: 优化 <code>LambdaQueryWrapper.sqlSelect</code> 属性修改为 <code>protected</code></li>
-  <li>opt: 优化 <code>sql</code> 注入性能调整为函数方式拼接减少字符串<code>format</code>使用</li>
-  <li>opt: 优化 <code>Cursor</code> 游标查询一条记录能力</li>
-  <li>opt: 优化 <code>format</code> 部分修改为字符串组合</li>
-  <li>opt: 优化 <code>executeBatch</code> 根据执行影响行数返回确定结果布尔值</li>
-  <li>opt: 优化 <code>TableInfo</code> 扩展允许返回新的自定义实例对象</li>
-  <li>opt: 优化 <code>IJsonTypeHandler</code> 处理逻辑</li>
+  <li>fix: 修复多租户下 <code>@Many</code> 查询失效（#6899）及防全表操作拦截器的 <code>schema</code> 校验问题（#7081）。</li>
+  <li>fix: 修复 <code>HashMap</code> 配置类型处理器异常（#6938）及 <code>saveOrUpdateBatch</code> 重复执行 <code>ParameterHandler</code> 的问题（#6905）。</li>
+  <li>fix: 调整 <code>mybatis-plus-spring</code> 的部分包名，解决 JDK 9+ 模块化下的包名冲突（#7027）。</li>
+  <li>feat: 新增 <code>mybatis-plus-spring-boot-native-image</code> 模块，修复 GraalVM Native Image 编译问题（#7056）。<a href="https://gitee.com/baomidou/mybatis-plus-native-image-demo" target="_blank" rel="noopener">示例</a></li>
+  <li>feat: <code>Wrapper</code> 支持 XML 别名、自动识别类型处理器和 <code>eqOrIsNull</code>，<code>LambdaQueryWrapper</code> 支持 Groovy 和 Kotlin。</li>
+  <li>feat: 支持逻辑删除日期格式和更新自动填充，新增 <code>ITableFieldMetaInfoCustomizer</code> 扩展代码生成器字段元数据。</li>
+  <li>opt: 为 <code>MybatisEnumTypeHandler</code> 增加缓存，优化主键生成、SQL 拼接、游标查询和 JSON 类型处理。</li>
+  <li>opt: <code>executeBatch</code> 根据影响行数返回结果，支持自定义 <code>TableInfo</code> 实例，并将 <code>LambdaQueryWrapper.sqlSelect</code> 改为 <code>protected</code>。</li>
 </ul>
 
         </div>
@@ -235,20 +216,9 @@
         </div>
         <div class="release-body">
           <ul>
-  <li>fix: 修复<code>Jackson3TypeHandler</code>自定义<code>ObjectMapper</code>无效</li>
-  <li>fix: 处理代码生成器<code>PackageConfig</code>指定模块为空时拼接错误</li>
+  <li>fix: 修复 <code>Jackson3TypeHandler</code> 的自定义 <code>ObjectMapper</code> 不生效，以及代码生成器在 <code>PackageConfig</code> 模块名为空时的拼接错误。</li>
   <li>fix: 修复配置加密无法在环境变量中使用</li>
-  <li>feat: 升级<code>SpringBoot3</code>至3.5.9</li>
-  <li>feat: 升级<code>JUnit</code>单元测试</li>
-  <li>feat: 升级<code>fastjson</code>至2.0.60</li>
-  <li>feat: 升级<code>jackson</code>至2.20.1</li>
-  <li>feat: 升级<code>gson</code>至2.13.2</li>
-  <li>feat: 升级<code>postgresql</code>至42.7.8</li>
-  <li>feat: 升级<code>h2database</code>至2.4.240</li>
-  <li>feat: 升级<code>mysql-connector-j</code>至9.5.0</li>
-  <li>feat: 升级<code>sqlite-jdbc</code>至3.51.1.0</li>
-  <li>feat: 升级<code>jaybird</code>至5.0.10.java8</li>
-  <li>feat: 升级<code>mybatis-spring</code>4.0.0</li>
+  <li>opt: 升级 Spring Boot 3 至 3.5.9、<code>mybatis-spring</code> 至 4.0.0、Jackson 至 2.20.1。</li>
 </ul>
 
         </div>
@@ -262,11 +232,9 @@
         </div>
         <div class="release-body">
           <ul>
-  <li>fix: 修复<code>Enjoy</code>模板生成xml错误</li>
-  <li>feat: 调整代码生成器元数据构建</li>
-  <li>feat: 优化<code>CrudRepository</code>批量执行前判断非事务中关闭连接</li>
-  <li>feat: 支持<code>SpringBoot</code>4.0.0</li>
-  <li>feat: 支持<code>Jackson</code>3.0</li>
+  <li>fix: 修复 Enjoy 模板生成 XML 的错误，调整代码生成器的元数据构建。</li>
+  <li>feat: 支持 Spring Boot 4.0.0 和 Jackson 3.0。</li>
+  <li>opt: 优化 <code>CrudRepository</code> 批量执行前对非事务连接的关闭处理。</li>
 </ul>
 
         </div>
@@ -722,18 +690,6 @@
 
         </div>
         <a class="release-link" href="https://github.com/baomidou/mybatis-plus/releases/tag/v3.5.3.2" target="_blank" rel="noopener">查看完整发布说明 ↗</a>
-      </article>
-
-      <article class="release-card">
-        <div class="release-head">
-          <span class="release-tag">v3.5.3.1</span>
-          <span class="release-date">2023-01-06</span>
-        </div>
-        <div class="release-body">
-          <p> 紧急修改 lambdaQuery()...One() 实体不存在导致的 BUG</p>
-
-        </div>
-        <a class="release-link" href="https://github.com/baomidou/mybatis-plus/releases/tag/v3.5.3.1" target="_blank" rel="noopener">查看完整发布说明 ↗</a>
       </article>
   </main>
 
